@@ -388,10 +388,13 @@ const SEV = { Critical: "bad", Warning: "warn", Watch: "good" };
 async function inbox() {
   if (!state.inbox) state.inbox = (await api("inbox")).rows;
   const f = state.inboxFilter;
-  const rows = state.inbox.filter((r) =>
-    (!f.stage || r.stage === f.stage) && (!f.owner || r.owner === f.owner) && (!f.customer || r.customer === f.customer) &&
-    (!f.severity || r.severity === f.severity) &&
-    (!f.q || [r.so_id, r.fg_code, r.fg_name, r.rm_code, r.rm_name, r.vendor, r.po_id].join(" ").toLowerCase().includes(f.q.toLowerCase())));
+  const match = (r, skip) =>
+    (skip === "stage" || !f.stage || r.stage === f.stage) && (skip === "owner" || !f.owner || r.owner === f.owner) &&
+    (!f.customer || r.customer === f.customer) && (!f.severity || r.severity === f.severity) &&
+    (!f.q || [r.so_id, r.fg_code, r.fg_name, r.rm_code, r.rm_name, r.vendor, r.po_id].join(" ").toLowerCase().includes(f.q.toLowerCase()));
+  const rows = state.inbox.filter((r) => match(r));
+  const stageRows = state.inbox.filter((r) => match(r, "stage"));
+  const ownerRows = state.inbox.filter((r) => match(r, "owner"));
   const risk = (list) => { const seen = new Map(); list.forEach((r) => seen.set(r.so_id + r.fg_code, r.value_at_risk || 0)); return [...seen.values()].reduce((a, b) => a + b, 0); };
   const count = (key, val) => rows.filter((r) => r[key] === val).length;
   const all = state.inbox;
@@ -401,7 +404,7 @@ async function inbox() {
   const groupBy = (list, key) => { const m = new Map(); list.forEach((r) => { if (!m.has(r[key])) m.set(r[key], []); m.get(r[key]).push(r); }); return [...m.entries()]; };
   const worst = (list) => list.reduce((a, r) => sevOrder[r.severity] < sevOrder[a] ? r.severity : a, "Watch");
   const byCustomer = groupBy(rows, "customer").sort((a, b) => risk(b[1]) - risk(a[1]));
-  const ownerStats = owners.map((o) => ({ o, n: count("owner", o), c: rows.filter((r) => r.owner === o && r.severity === "Critical").length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const ownerStats = owners.map((o) => ({ o, n: ownerRows.filter((r) => r.owner === o).length, c: ownerRows.filter((r) => r.owner === o && r.severity === "Critical").length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
 
   $("#main").innerHTML = `
   <div class="card hero" style="grid-template-columns:repeat(4,1fr)">
@@ -412,7 +415,7 @@ async function inbox() {
   </div>
   <div class="card">
     <h3>Where problems are stuck (from order to stores) · click to filter</h3>
-    <div class="chips">${STAGES.map((s) => `<button class="chip ${f.stage === s ? "on" : ""}" onclick="setFilter('stage', '${s}')"><b>${count("stage", s)}</b>${esc(s)}</button>`).join("")}</div>
+    <div class="chips">${STAGES.map((s) => `<button class="chip ${f.stage === s ? "on" : ""}" onclick="setFilter('stage', '${s}')"><b>${stageRows.filter((r) => r.stage === s).length}</b>${esc(s)}</button>`).join("")}</div>
     <h3>Who owns them · click to see one person's list</h3>
     <div class="chips">${ownerStats.map((x) => `<button class="chip ${f.owner === x.o ? "on" : ""}" onclick="setFilter('owner', '${esc(x.o)}')"><b>${x.n}</b>${esc(x.o)}${x.c ? ` <span class="pill bad small">${x.c} critical</span>` : ""}</button>`).join("")}</div>
     <div class="filters">
