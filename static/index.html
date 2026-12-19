@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Readiness</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #14181f; --muted: #545d6b; --line: #d9dde3;
+    --good: #137a3f; --good-bg: #e3f4ea; --warn: #9a5b00; --warn-bg: #fdf0d9;
+    --bad: #b42318; --bad-bg: #fde7e5; --accent: #1f4fd1; --accent-bg: #e8eefc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: #101828; color: #fff; padding: 14px 28px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 22px; margin: 0; flex: 1; min-width: 260px; }
+  header label { font-size: 15px; color: #cfd6e1; display: flex; gap: 8px; align-items: center; }
+  select, input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  nav { display: flex; gap: 4px; padding: 0 28px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav button { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: 14px 16px; color: var(--muted); cursor: pointer; }
+  nav button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  main { padding: 24px 28px 60px; max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin-bottom: 20px; }
+  h2 { font-size: 20px; margin: 0 0 14px; }
+  h3 { font-size: 17px; margin: 0 0 10px; }
+  .hero { display: grid; grid-template-columns: minmax(280px, 1.2fr) repeat(4, minmax(150px, 1fr)); gap: 16px; align-items: stretch; }
+  .big { font-size: 76px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
+  .hero p { margin: 8px 0 0; font-size: 18px; }
+  .stat { border-left: 5px solid var(--line); padding: 6px 0 6px 14px; }
+  .stat .v { font-size: 30px; font-weight: 750; }
+  .stat .l { color: var(--muted); font-size: 15px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 1100px) { .hero, .grid2 { grid-template-columns: 1fr 1fr; } }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 14px; color: var(--muted); font-weight: 650; padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--accent-bg); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .good { background: var(--good-bg); color: var(--good); }
+  .warn { background: var(--warn-bg); color: var(--warn); }
+  .bad { background: var(--bad-bg); color: var(--bad); }
+  .muted { color: var(--muted); }
+  .nw { white-space: nowrap; }
+  .scroll { max-height: 55vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+  .small { font-size: 14px; }
+  a, .link { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  button.act { font: inherit; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; white-space: nowrap; }
+  button.act.primary { background: var(--accent); color: #fff; }
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 220px; padding-top: 10px; border-bottom: 2px solid var(--ink); }
+  .bar { flex: 1; display: flex; flex-direction: column-reverse; cursor: pointer; min-width: 10px; position: relative; }
+  .bar div { width: 100%; }
+  .bar .r { background: var(--good); }
+  .bar .x { background: #e8a29b; }
+  .bar.past .r { background: #6b9e80; }
+  .bar:hover { outline: 3px solid var(--accent); }
+  .axis { display: flex; gap: 4px; font-size: 13px; color: var(--muted); }
+  .axis span { flex: 1; text-align: center; min-width: 10px; }
+  .legend { display: flex; gap: 18px; font-size: 15px; margin-top: 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .crumbs { font-size: 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .crumbs .sep { color: var(--muted); }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(980px, 96vw); background: #fff; box-shadow: -8px 0 30px rgba(0,0,0,.18); transform: translateX(105%); transition: transform .2s; overflow-y: auto; z-index: 10; padding: 22px 26px 60px; }
+  #drawer.open { transform: none; }
+  #drawer .close { position: sticky; top: 0; float: right; font: inherit; font-size: 28px; background: #fff; border: 0; cursor: pointer; line-height: 1; }
+  .note { background: var(--accent-bg); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; font: inherit; font-size: 15px; text-align: left; }
+  .chip b { display: block; font-size: 22px; }
+  .chip.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent); }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  details { border-top: 1px solid var(--line); }
+  details > summary { cursor: pointer; padding: 10px 6px; list-style: none; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  details > summary::before { content: "▸"; width: 14px; color: var(--muted); }
+  details[open] > summary::before { content: "▾"; }
+  details details { margin-left: 26px; }
+  .tag { font-size: 14px; color: var(--muted); }
+  .whatif-result { font-size: 22px; font-weight: 700; margin-top: 10px; }
+  .loading { color: var(--muted); padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Can we build the plan?</h1>
+  <label>Month <select id="month"></select></label>
+  <label>As of <input type="date" id="asof"></label>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="on">Month overview</button>
+  <button data-tab="chase">What to chase first</button>
+  <button data-tab="whatif">What if…</button>
+  <button data-tab="inbox">Problem inbox</button>
+  <button data-tab="data">Data notes</button>
+</nav>
+<main id="main"><div class="loading">Loading…</div></main>
+<aside id="drawer"><button class="close" onclick="closeDrawer()" aria-label="Close">×</button><div id="drawerBody"></div></aside>
+
+<script>
+const state = { month: "2026-12", asOf: "2026-12-15", tab: "overview", trail: [], inbox: null, inboxFilter: {} };
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const monthName = (m) => new Date(m + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" });
+const dayName = (d) => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const shortDay = (d) => new Date(d).getDate();
+const pct = (x) => (x == null ? "–" : `${Math.round(x)}%`);
+const num = (x) => Math.round(x ?? 0).toLocaleString("en-IN");
+
+function money(v) {
+  const a = Math.abs(v ?? 0);
+  if (a >= 9.95e6) return `₹${(v / 1e7).toFixed(1)} crore`;
+  if (a >= 99500) return `₹${(v / 1e5).toFixed(1)} lakh`;
+  return `₹${num(v)}`;
+}
+function level(p) { return p >= 80 ? "good" : p >= 50 ? "warn" : "bad"; }
+function readyPill(p) {
+  const word = p >= 80 ? "On track" : p >= 50 ? "At risk" : "Unlikely";
+  return `<span class="pill ${level(p)}">${pct(p)} · ${word}</span>`;
+}
+function chancePill(c) {
+  const p = c * 100;
+  return `<span class="pill ${level(p)}">${pct(p)}</span>`;
+}
+async function api(path, params = {}, body) {
+  const q = new URLSearchParams({ month: state.month, as_of: state.asOf, ...params });
+  const res = await fetch(`/api/${path}?${q}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+  return res.json();
+}
+
+async function init() {
+  const m = await api("months");
+  $("#month").innerHTML = m.months.map((x) => `<option value="${x.month}">${monthName(x.month)}${x.status === "draft" ? " (draft plan)" : ""}</option>`).join("");
+  $("#month").value = state.month;
+  $("#asof").value = state.asOf;
+  $("#month").onchange = (e) => { state.month = e.target.value; render(); };
+  $("#asof").onchange = (e) => { state.asOf = e.target.value; render(); };
+  document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    state.tab = b.dataset.tab; render();
+  });
+  render();
+}
+
+async function render() {
+  $("#main").innerHTML = `<div class="loading">Working out the numbers…</div>`;
+  try {
+    await ({ overview, chase, whatif, inbox, data: dataNotes })[state.tab]();
+  } catch (e) {
+    $("#main").innerHTML = `<div class="card bad">Something went wrong: ${esc(e.message)}</div>`;
+  }
+}
+
+async function overview() {
+  const d = await api("month");
+  const s = d.summary;
+  const max = Math.max(...d.days.map((x) => x.planned_value));
+  const draft = s.plan_status === "draft" ? `<div class="note">This month's plan is still a <b>draft</b>. Use this to decide what to start now.</div>` : "";
+  $("#main").innerHTML = `
+  ${draft}
+  <div class="card hero">
+    <div>
+      <div class="big" style="color:var(--${level(s.score)})">${pct(s.score)}</div>
+      <p>of ${monthName(s.month)}'s plan (by value) will be <b>built on time</b>.</p>
+      <p class="muted small">As of ${dayName(s.as_of)}. Stock count from ${dayName(s.snapshot_day)}.</p>
+    </div>
+    <div class="stat"><div class="v">${money(s.planned_value)}</div><div class="l">Planned this month<br>${num(s.planned_units)} units</div></div>
+    <div class="stat" style="border-color:#6b9e80"><div class="v">${money(s.built_value)}</div><div class="l">Already built</div></div>
+    <div class="stat" style="border-color:var(--good)"><div class="v">${money(s.ready_value)}</div><div class="l">Expected on time<br>(incl. already built)</div></div>
+    <div class="stat" style="border-color:var(--bad)"><div class="v" style="color:var(--bad)">${money(s.value_at_risk)}</div><div class="l">At risk</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Day by day: click a day to see its builds</h2>
+    <div class="chart">${d.days.map((x) => `
+      <div class="bar ${x.build_date < s.as_of ? "past" : ""}" title="${dayName(x.build_date)}: ${pct(x.score)} ready, ${money(x.value_at_risk)} at risk" onclick="openDay('${x.build_date}')" style="height:${100 * x.planned_value / max}%">
+        <div class="r" style="height:${100 * x.ready_value / x.planned_value}%"></div>
+        <div class="x" style="height:${100 * x.value_at_risk / x.planned_value}%"></div>
+      </div>`).join("")}</div>
+    <div class="axis">${d.days.map((x) => `<span>${shortDay(x.build_date)}</span>`).join("")}</div>
+    <div class="legend">
+      <span><i style="background:var(--good)"></i>Expected on time</span>
+      <span><i style="background:#e8a29b"></i>At risk</span>
+      <span><i style="background:#6b9e80"></i>Days already gone (what was built)</span>
+      <span class="muted">Bar height = value planned that day</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Orders most at risk</h2>
+      <table><tr><th>Order</th><th>Customer</th><th>Due</th><th>Ready</th><th class="n">At risk</th></tr>
+      ${d.orders.slice(0, 10).map((o) => `<tr class="click" onclick="openOrder('${o.so_id}')">
+        <td class="nw"><b>${esc(o.so_id)}</b></td><td>${esc(o.customer)}</td><td class="nw">${dayName(o.due_date)}${o.due_date < s.as_of ? '<div class="small" style="color:var(--bad)">Overdue</div>' : ""}</td>
+        <td>${readyPill(o.score)}</td><td class="n">${money(o.value_at_risk)}</td></tr>`).join("")}
+      </table>
+      <p class="small muted">${d.orders.length} orders in this month's plan. Click an order for its products and parts.</p>
+    </div>
+    <div class="card">
+      <h2>Top 5 things to chase</h2>
+      ${chaseTable(d.chase, false)}
+      <p><span class="link" onclick="goTab('chase')">See the full list →</span></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Products</h2>
+    <table><tr><th>Product</th><th class="n">Planned units</th><th class="n">Expected on time</th><th>Ready</th><th class="n">At risk</th></tr>
+    ${d.products.map((p) => `<tr class="click" onclick="openProduct('${p.fg_code}')">
+      <td><b>${esc(p.name)}</b> <span class="tag">${esc(p.fg_code)}</span></td><td class="n">${num(p.planned_units)}</td>
+      <td class="n">${num(p.expected_units)}</td><td>${readyPill(p.score)}</td><td class="n">${money(p.value_at_risk)}</td></tr>`).join("")}
+    </table>
+  </div>`;
+}
+
+function chaseTable(items, full) {
+  if (!items.length) return `<p class="muted">Nothing to chase.</p>`;
+  return `<table><tr><th>#</th><th>Action</th><th>Who</th><th class="n">Score gain</th>${full ? `<th class="n">Value freed</th><th></th>` : ""}</tr>
+    ${items.map((c) => `<tr>
+      <td><b>${c.rank}</b></td>
+      <td>${esc(c.action)}${full ? `<div class="small muted">Orders: ${esc(c.orders)}</div>` : ""}</td>
+      <td><b>${esc(c.owner)}</b><div class="small muted">${esc(c.role)}</div></td>
+      <td class="n"><span class="pill good">+${c.score_gain.toFixed(1)} pts</span></td>
+      ${full ? `<td class="n">${money(c.value_unlocked)}</td>
+      <td>${c.stage !== "BOM not approved" ? `<button class="act" onclick="tryFix('${esc(c.source)}', this)">What if done?</button>` : ""}
+        ${c.source.startsWith("PO-") ? `<button class="act" onclick="openPO('${c.source}')">Open PO</button>` : ""}</td>` : ""}
+    </tr>`).join("")}</table>`;
+}
+
+async function chase() {
+  const d = await api("chase");
+  const owners = [...new Set(d.items.map((c) => c.owner))].sort();
+  $("#main").innerHTML = `<div class="card">
+    <h2>What to chase first, ranked by how much each action raises ${monthName(state.month)}'s score</h2>
+    <div class="filters"><label>Show actions for <select id="owner"><option value="">Everyone</option>${owners.map((o) => `<option>${esc(o)}</option>`).join("")}</select></label>
+    <span class="muted" id="chaseCount"></span></div>
+    <div id="chaseTable"></div>
+    <p class="small muted">"Score gain" = how many points the month's score goes up if this one thing is done today. Owners come from who raised the PO, or the team responsible for that step.</p>
+  </div>`;
+  const draw = () => {
+    const o = $("#owner").value;
+    const rows = d.items.filter((c) => !o || c.owner === o);
+    $("#chaseCount").textContent = `${rows.length} actions`;
+    $("#chaseTable").innerHTML = chaseTable(rows.slice(0, 60), true);
+  };
+  $("#owner").onchange = draw;
+  draw();
+}
+
+async function tryFix(source, btn) {
+  btn.disabled = true; btn.textContent = "Working…";
+  const r = await api("whatif", {}, { month: state.month, as_of: state.asOf, arrived: [source], moved: {} });
+  btn.outerHTML = `<span class="pill good">${pct(r.before.score)} → ${pct(r.after.score)}</span>`;
+}
+
+async function whatif() {
+  const d = await api("chase");
+  const items = d.items.filter((c) => c.stage !== "BOM not approved").slice(0, 25);
+  $("#main").innerHTML = `<div class="grid2">
+    <div class="card">
+      <h2>What if these get fixed?</h2>
+      <p class="muted">Tick any actions to see the new score if they were all done today.</p>
+      <p><button class="act primary" id="calc">Show new score</button></p>
+      <div id="fixResult"></div>
+      <div class="scroll">${items.map((c) => `<label style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)">
+        <input type="checkbox" value="${esc(c.source)}"> <span>${esc(c.action)} <span class="tag">+${c.score_gain.toFixed(1)} pts alone</span></span></label>`).join("")}</div>
+    </div>
+    <div class="card">
+      <h2>What if a PO's date moves?</h2>
+      <p class="muted">Change when a supplier says a part will arrive.</p>
+      <div class="filters"><label>PO line <input id="poLine" placeholder="e.g. PO-5427-1" size="14"></label>
+      <label>New promised date <input type="date" id="poDate" value="${state.asOf}"></label></div>
+      <p><button class="act primary" id="move">Show new score</button></p>
+      <div id="moveResult"></div>
+      <div class="note small">The score still uses the supplier's track record. A new promised date from a supplier who is usually 2 weeks late does not mean the part is safe.</div>
+    </div>
+  </div>`;
+  $("#calc").onclick = async () => {
+    const arrived = [...document.querySelectorAll("#main input[type=checkbox]:checked")].map((x) => x.value);
+    if (!arrived.length) return;
+    $("#fixResult").innerHTML = `<p class="muted">Working…</p>`;
+    const r = await api("whatif", {}, { month: state.month, as_of: state.asOf, arrived, moved: {} });
+    $("#fixResult").innerHTML = resultLine(r);
+  };
+  $("#move").onclick = async () => {
+    const line = $("#poLine").value.trim();
+    if (!line) return;
+    $("#moveResult").innerHTML = `<p class="muted">Working…</p>`;
+    const r = await api("whatif", {}, { month: state.month, as_of: state.asOf, arrived: [], moved: { [line]: $("#poDate").value } });
+    $("#moveResult").innerHTML = resultLine(r);
+  };
+}
+function resultLine(r) {
+  const diff = r.after.score - r.before.score;
+  return `<div class="whatif-result">${pct(r.before.score)} → <span style="color:var(--${diff > 0 ? "good" : "ink"})">${pct(r.after.score)}</span></div>
+    <p>At risk: ${money(r.before.value_at_risk)} → ${money(r.after.value_at_risk)}</p>`;
+}
+
+function goTab(tab) { document.querySelector(`#tabs button[data-tab=${tab}]`).click(); }
+
+// Drill-down drawer
+function closeDrawer() { $("#drawer").classList.remove("open"); state.trail = []; }
+async function push(label, loader, reset) {
+  if (reset) state.trail = [];
+  state.trail.push({ label, loader });
+  await showTrail();
+}
+async function showTrail() {
+  $("#drawer").classList.add("open");
+  const crumbs = [`<span class="link" onclick="closeDrawer()">${monthName(state.month)}</span>`]
+    .concat(state.trail.map((t, i) => i === state.trail.length - 1 ? `<b>${esc(t.label)}</b>` : `<span class="link" onclick="back(${i})">${esc(t.label)}</span>`));
+  $("#drawerBody").innerHTML = `<div class="crumbs">${crumbs.join('<span class="sep">›</span>')}</div><div id="drawerContent" class="loading">Loading…</div>`;
+  $("#drawerContent").innerHTML = await state.trail[state.trail.length - 1].loader();
+  $("#drawerContent").classList.remove("loading");
+}
+function back(i) { state.trail = state.trail.slice(0, i + 1); showTrail(); }
+
+function linesTable(lines, showDate) {
+  return `<table><tr>${showDate ? "<th>Build day</th>" : ""}<th>Order</th><th>Product</th><th class="n">Planned</th><th class="n">Built so far</th><th>Ready</th><th>Holding it back</th><th class="n">At risk</th></tr>
+  ${lines.map((l) => `<tr class="click" onclick="openLine('${l.plan_line_id}', '${esc(l.product)} · ${l.so_id}')">
+    ${showDate ? `<td class="nw">${dayName(l.build_date)}</td>` : ""}<td class="nw"><b>${esc(l.so_id)}</b></td><td>${esc(l.product)}</td>
+    <td class="n">${num(l.planned_qty)}</td><td class="n">${num(l.built)}</td><td>${readyPill(100 * l.readiness)}</td>
+    <td>${l.readiness >= 0.999 ? '<span class="muted">Nothing</span>' : esc(l.weakest_part_name || (l.pending_bom ? "Parts list not approved" : "–"))}</td>
+    <td class="n">${money(l.value_at_risk)}</td></tr>`).join("")}</table>`;
+}
+function openDay(date, reset = true) {
+  push(dayName(date), async () => {
+    const d = await api("day", { date });
+    return `<h2>Builds planned for ${dayName(date)}</h2>${linesTable(d.lines, false)}<p class="small muted">Click a build to see its parts.</p>`;
+  }, reset);
+}
+function openOrder(so_id, reset = true) {
+  push(so_id, async () => {
+    const d = await api("order", { so_id });
+    return `<h2>${esc(so_id)} · ${esc(d.customer)}</h2><p>Due <b>${dayName(d.due_date)}</b></p>${linesTable(d.lines, true)}`;
+  }, reset);
+}
+function openProduct(fg_code, reset = true) {
+  push(fg_code, async () => {
+    const d = await api("product", { fg_code });
+    return `<h2>${esc(d.name)}</h2>${linesTable(d.lines, true)}`;
+  }, reset);
+}
+function openLine(id, label) {
+  push(label, async () => {
+    const d = await api("line", { plan_line_id: id });
+    const l = d.line;
+    return `<h2>${esc(l.product)} for ${esc(l.so_id)}</h2>
+      <p>${num(l.planned_qty)} units planned for <b>${dayName(l.build_date)}</b>${l.built ? `, ${num(l.built)} already built` : ""}. Expected on time: <b>${num(l.expected_units)}</b> ${readyPill(100 * l.readiness)}</p>
+      ${l.build_date < state.asOf && l.planned_qty > l.built ? `<div class="note">This build day has already passed and ${num(l.planned_qty - l.built)} units are not built yet. They only count as "on time" if every part is already in stores today.</div>` : ""}
+      ${l.pending_bom ? `<div class="note">This product's parts list (BOM) is <b>not approved yet</b>, so its readiness is halved until NPD approves it.</div>` : ""}
+      <table><tr><th>Part</th><th class="n">Units covered</th><th>Where it is</th><th>Chance ready in time</th><th>PO · supplier</th></tr>
+      ${d.parts.map((p) => `<tr>
+        <td><b>${esc(p.part_name)}</b> <span class="tag">${esc(p.rm_code)}</span>${p.no_stock_record ? `<div class="small" style="color:var(--warn)">No stock record: estimated from deliveries</div>` : ""}</td>
+        <td class="n">${num(p.units)}</td><td>${esc(p.stage)}</td><td>${chancePill(p.chance)}</td>
+        <td>${p.po_id ? `<span class="link" onclick="openPO('${p.po_id}', false)">${esc(p.po_id)}</span> · ${esc(p.vendor)}` : p.stage === "In quality check" ? esc(p.ref) : ""}</td></tr>`).join("")}
+      </table><p class="small muted">The build can only happen when every part is ready, so the part with the lowest chance decides.</p>`;
+  });
+}
+function openPO(po_id, reset = true) {
+  push(po_id, async () => {
+    const p = await api(`po/${po_id}`);
+    const v = p.vendor;
+    return `<h2>${esc(po_id)} · ${esc(v.name)}</h2>
+      <p>For order <b>${esc(p.so_id)}</b>. Raised ${dayName(p.created)} by <b>${esc(p.buyer)}</b>. ${p.approved ? `Approved ${dayName(p.approved)}.` : `<span class="pill bad">Waiting for approval</span>`}</p>
+      <table><tr><th>Part</th><th class="n">Ordered</th><th class="n">Received</th><th>Promised</th><th>Status</th><th></th></tr>
+      ${p.lines.map((l) => `<tr><td><b>${esc(l.part_name)}</b> <span class="tag">${esc(l.po_line_id)}</span></td>
+        <td class="n">${num(l.qty)}</td><td class="n">${num(l.received)}</td><td>${dayName(l.promised_date)}</td>
+        <td>${l.received >= l.qty ? '<span class="pill good">Received</span>' : l.days_late > 0 ? `<span class="pill bad">${l.days_late} day${l.days_late === 1 ? "" : "s"} late</span>` : '<span class="pill warn">Not due yet</span>'}</td>
+        <td>${l.received < l.qty ? `<button class="act" onclick="tryFix('${esc(po_id)}', this)">What if it arrives today?</button>` : ""}</td></tr>`).join("")}
+      </table>
+      <div class="card" style="margin-top:18px"><h3>Supplier track record: ${esc(v.name)} (${esc(v.country)}, ${esc(v.lane)})</h3>
+        <div class="hero" style="grid-template-columns:repeat(4,1fr)">
+          <div class="stat"><div class="v">${v.deliveries}</div><div class="l">Past deliveries</div></div>
+          <div class="stat"><div class="v">${pct(v.on_time_pct)}</div><div class="l">Arrived on or before the promised date</div></div>
+          <div class="stat"><div class="v">${v.typical_days_late ?? "–"} days</div><div class="l">Typically late by</div></div>
+          <div class="stat"><div class="v">${v.worst_days_late ?? "–"} days</div><div class="l">Latest ever</div></div>
+        </div>
+        <p class="small muted">The score uses this track record, not the promised date, to judge whether parts will arrive in time.</p>
+      </div>`;
+  }, reset);
+}
+
+// Bonus: problem inbox
+const STAGES = ["BOM not approved", "PO not raised", "PO awaiting approval", "PO raised (with supplier)", "Partly received", "In quality check", "Received, short"];
+const SEV = { Critical: "bad", Warning: "warn", Watch: "good" };
+async function inbox() {
+  if (!state.inbox) state.inbox = (await api("inbox")).rows;
+  const f = state.inboxFilter;
+  const rows = state.inbox.filter((r) =>
+    (!f.stage || r.stage === f.stage) && (!f.owner || r.owner === f.owner) && (!f.customer || r.customer === f.customer) &&
+    (!f.severity || r.severity === f.severity) &&
+    (!f.q || [r.so_id, r.fg_code, r.fg_name, r.rm_code, r.rm_name, r.vendor, r.po_id].join(" ").toLowerCase().includes(f.q.toLowerCase())));
+  const risk = (list) => { const seen = new Map(); list.forEach((r) => seen.set(r.so_id + r.fg_code, r.value_at_risk || 0)); return [...seen.values()].reduce((a, b) => a + b, 0); };
+  const count = (key, val) => rows.filter((r) => r[key] === val).length;
+  const all = state.inbox;
+  const owners = [...new Set(all.map((r) => r.owner))].sort();
+  const customers = [...new Set(all.map((r) => r.customer))].sort();
+  const sevOrder = { Critical: 0, Warning: 1, Watch: 2 };
+  const groupBy = (list, key) => { const m = new Map(); list.forEach((r) => { if (!m.has(r[key])) m.set(r[key], []); m.get(r[key]).push(r); }); return [...m.entries()]; };
+  const worst = (list) => list.reduce((a, r) => sevOrder[r.severity] < sevOrder[a] ? r.severity : a, "Watch");
+  const byCustomer = groupBy(rows, "customer").sort((a, b) => risk(b[1]) - risk(a[1]));
+  const ownerStats = owners.map((o) => ({ o, n: count("owner", o), c: rows.filter((r) => r.owner === o && r.severity === "Critical").length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+
+  $("#main").innerHTML = `
+  <div class="card hero" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><div class="v">${rows.length}</div><div class="l">Open problems${rows.length < all.length ? ` (of ${all.length})` : ""}</div></div>
+    <div class="stat" style="border-color:var(--bad)"><div class="v" style="color:var(--bad)">${money(risk(rows))}</div><div class="l">Value at risk</div></div>
+    <div class="stat" style="border-color:var(--bad)"><div class="v">${count("severity", "Critical")}</div><div class="l">Critical</div></div>
+    <div class="stat"><div class="v">${new Set(rows.map((r) => r.so_id)).size}</div><div class="l">Orders affected</div></div>
+  </div>
+  <div class="card">
+    <h3>Where problems are stuck (from order to stores) · click to filter</h3>
+    <div class="chips">${STAGES.map((s) => `<button class="chip ${f.stage === s ? "on" : ""}" onclick="setFilter('stage', '${s}')"><b>${count("stage", s)}</b>${esc(s)}</button>`).join("")}</div>
+    <h3>Who owns them · click to see one person's list</h3>
+    <div class="chips">${ownerStats.map((x) => `<button class="chip ${f.owner === x.o ? "on" : ""}" onclick="setFilter('owner', '${esc(x.o)}')"><b>${x.n}</b>${esc(x.o)}${x.c ? ` <span class="pill bad small">${x.c} critical</span>` : ""}</button>`).join("")}</div>
+    <div class="filters">
+      <label>Customer <select onchange="setFilter('customer', this.value, true)"><option value="">All</option>${customers.map((c) => `<option ${f.customer === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <label>Severity <select onchange="setFilter('severity', this.value, true)"><option value="">All</option>${["Critical", "Warning", "Watch"].map((s) => `<option ${f.severity === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>Search <input id="q" value="${esc(f.q || "")}" placeholder="Order, part, supplier, PO…" size="26"></label>
+      <button class="act" onclick="state.inboxFilter={}; inbox()">Clear filters</button>
+      <button class="act" onclick="document.querySelectorAll('#tree details').forEach(d=>d.open=true)">Expand all</button>
+      <button class="act" onclick="document.querySelectorAll('#tree details').forEach(d=>d.open=false)">Collapse all</button>
+    </div>
+  </div>
+  <div class="card" id="tree">
+    <h2>By customer › order › product › part</h2>
+    ${byCustomer.map(([cust, cr]) => `<details ${f.owner || f.q ? "open" : ""}><summary><b style="font-size:18px">${esc(cust)}</b>
+      <span class="pill ${SEV[worst(cr)]}">${worst(cr)}</span> <span>${money(risk(cr))} at risk</span> <span class="tag">${cr.length} problems</span></summary>
+      ${groupBy(cr, "so_id").sort((a, b) => a[1][0].so_due_date.localeCompare(b[1][0].so_due_date)).map(([so, sr]) => `<details ${f.owner || f.q ? "open" : ""}><summary>
+        <b>${esc(so)}</b> <span>due ${dayName(sr[0].so_due_date)}</span> <span class="tag">order value ${money(sr[0].so_value)}</span>
+        <span class="pill ${SEV[worst(sr)]}">${worst(sr)}</span> <span class="tag">${sr.length} problems</span></summary>
+        ${groupBy(sr, "fg_code").map(([fg, fr]) => `<details open><summary><b>${esc(fr[0].fg_name)}</b>
+          <span class="tag">build ${dayName(fr[0].build_date)} · ${num(fr[0].planned_qty)} units</span>
+          <span>${fr[0].value_at_risk == null ? '<span style="color:var(--warn)">value at risk missing</span>' : money(fr[0].value_at_risk) + " at risk"}</span></summary>
+          <table style="margin:0 0 12px 26px;width:calc(100% - 26px)"><tr><th>Part</th><th class="n">Need / usable</th><th>Stuck at</th><th>Owner</th><th class="n">Days</th><th>Why</th><th>Supplier · PO</th><th>Severity</th></tr>
+          ${fr.sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || b.days_in_stage - a.days_in_stage).map((r) => `<tr>
+            <td>${esc(r.rm_name)} <span class="tag">${esc(r.rm_code)}</span></td><td class="n">${num(r.qty_needed)} / ${num(r.qty_usable)}</td>
+            <td>${esc(r.stage)}</td><td>${esc(r.owner)}</td><td class="n">${r.days_in_stage}</td><td>${esc(r.root_cause)}</td>
+            <td>${r.vendor ? esc(r.vendor) : '<span class="muted">–</span>'}${r.po_id ? ` · <span class="link" onclick="openPO('${esc(r.po_id)}')">${esc(r.po_id)}</span>` : ""}</td>
+            <td><span class="pill ${SEV[r.severity]}">${r.severity}</span></td></tr>`).join("")}</table></details>`).join("")}
+      </details>`).join("")}
+    </details>`).join("") || '<p class="muted">No problems match these filters.</p>'}
+  </div>`;
+  let timer;
+  $("#q").oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { state.inboxFilter.q = e.target.value; inbox().then(() => { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 300); };
+}
+function setFilter(key, val, exact) {
+  const f = state.inboxFilter;
+  f[key] = exact ? val : (f[key] === val ? "" : val);
+  inbox();
+}
+
+async function dataNotes() {
+  const d = await api("data-issues");
+  $("#main").innerHTML = `<div class="card">
+    <h2>Problems found in the data, and how the score handles them</h2>
+    <table><tr><th>File</th><th>Problem</th><th class="n">Rows</th><th>Examples</th></tr>
+    ${d.problems.map((p) => `<tr><td>${esc(p.file)}</td><td>${esc(p.issue)}</td><td class="n"><b>${p.rows}</b></td><td class="small">${esc(p.examples)}</td></tr>`).join("")}
+    </table></div>
+    <div class="card"><h2>Adjusted while scoring ${monthName(state.month)}</h2>
+    ${d.score_flags.length ? `<ul>${d.score_flags.map((f) => `<li>${esc(f.issue)}: <b>${esc(f.ref)}</b></li>`).join("")}</ul>` : '<p class="muted">Nothing adjusted this month.</p>'}
+    <div class="note small">Rules: duplicate rows are counted once · missing truck dates use the stock-booked date · deliveries with no quality check are not usable yet · parts never in a stock count are estimated from deliveries and shown as "No stock record" · common parts restocked without POs (screws, labels…) count as available · cancelled orders are left out.</div></div>`;
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.venv/
+.git/
+data/
+factory.db
+__pycache__/
+.pytest_cache/
